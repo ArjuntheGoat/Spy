@@ -1,0 +1,68 @@
+import type { SecretCategory } from "./locations";
+
+export const wordCategories: SecretCategory[] = [
+  {
+    id: "objects",
+    label: "Objects",
+    entries: [
+      "Backpack",
+      "Candle",
+      "Compass",
+      "Helmet",
+      "Lantern",
+      "Mirror",
+      "Notebook",
+      "Passport",
+      "Telescope",
+      "Umbrella",
+    ],
+  },
+  {
+    id: "activities",
+    label: "Activities",
+    entries: [
+      "Camping",
+      "Cooking",
+      "Dancing",
+      "Gardening",
+      "Painting",
+      "Photography",
+      "Rock climbing",
+      "Sailing",
+      "Singing",
+      "Skateboarding",
+    ],
+  },
+  {
+    id: "concepts",
+    label: "Concepts",
+    entries: [
+      "Celebration",
+      "Challenge",
+      "Discovery",
+      "Friendship",
+      "Mystery",
+      "Shortcut",
+      "Silence",
+      "Surprise",
+      "Tradition",
+      "Victory",
+    ],
+  },
+  {
+    id: "tricky",
+    label: "Tricky Words",
+    entries: [
+      "Blueprint",
+      "Echo",
+      "Forecast",
+      "Handshake",
+      "Illusion",
+      "Keyhole",
+      "Landmark",
+      "Signal",
+      "Whisper",
+      "Wildcard",
+    ],
+  },
+];
