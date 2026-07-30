@@ -4,14 +4,11 @@ const allowedTransitions: Record<GamePhase, GamePhase[]> = {
   home: ["setup_players"],
   setup_players: ["setup_settings"],
   setup_settings: ["setup_players", "prepare_roles"],
-  prepare_roles: ["role_handoff"],
-  role_handoff: ["role_reveal", "discussion_ready"],
-  role_reveal: ["role_handoff", "discussion_ready"],
-  discussion_ready: ["discussion"],
-  discussion: ["vote_handoff"],
-  vote_handoff: ["voting", "vote_result"],
-  voting: ["vote_handoff", "vote_result"],
-  vote_result: ["vote_handoff", "spy_guess", "round_result"],
+  prepare_roles: ["role_reveal"],
+  role_reveal: ["role_reveal", "discussion"],
+  discussion: ["voting", "round_result"],
+  voting: ["voting", "vote_result", "round_result"],
+  vote_result: ["voting", "spy_guess", "round_result"],
   spy_guess: ["round_result"],
   round_result: ["prepare_roles", "game_result"],
   game_result: ["home", "setup_players", "prepare_roles"],
@@ -26,3 +23,7 @@ export function assertTransition(from: GamePhase, to: GamePhase): void {
     throw new Error(`Invalid game transition: ${from} -> ${to}`);
   }
 }
+
+export const TIMED_PHASES: GamePhase[] = ["discussion", "voting", "vote_result", "spy_guess"];
+
+export const TIMER_TICK_PHASES: GamePhase[] = ["discussion", "voting"];

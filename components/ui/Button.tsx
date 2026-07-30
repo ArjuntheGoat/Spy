@@ -7,16 +7,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-teal-300 text-slate-950 hover:bg-teal-200",
-  secondary: "bg-white/10 text-white hover:bg-white/15",
-  danger: "bg-rose-500 text-white hover:bg-rose-400",
-  ghost: "bg-transparent text-slate-200 hover:bg-white/10",
+  primary:
+    "bg-[var(--accent)] text-white shadow-[0_10px_30px_rgba(225,6,0,0.35)] hover:bg-[var(--accent-soft)] active:translate-y-px",
+  secondary:
+    "border border-red-800/80 bg-black/70 text-red-50 hover:border-red-500 hover:bg-red-950/50 active:translate-y-px",
+  danger: "bg-red-800 text-white hover:bg-red-700 active:translate-y-px",
+  ghost: "bg-transparent text-zinc-200 hover:bg-white/5 active:translate-y-px",
 };
 
 export function Button({ className = "", variant = "primary", ...props }: ButtonProps) {
   return (
     <button
-      className={`min-h-12 rounded-2xl px-5 py-3 text-base font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center rounded-2xl px-5 py-2.5 text-base font-bold tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   );

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { FieldShell, TextInput } from "@/components/ui/Field";
+import { TextInput } from "@/components/ui/Field";
 import { useGame } from "@/features/game/GameProvider";
 import { MAX_PLAYERS, MIN_PLAYERS, normalizeNames, playerNamesSchema } from "@/lib/validation/players";
 
@@ -46,48 +46,54 @@ export function PlayerSetup() {
   }
 
   return (
-    <Card className="grid gap-5">
+    <Card className="grid gap-6">
       <div>
-        <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">Setup</p>
-        <h1 className="mt-2 text-3xl font-black text-white">Who is playing?</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-300">
+        <p className="eyebrow">Setup</p>
+        <h1 className="font-display mt-2 text-4xl text-white">Who is playing?</h1>
+        <p className="mt-2 text-sm leading-6 text-zinc-300">
           Add {MIN_PLAYERS} to {MAX_PLAYERS} players. Names must be unique.
         </p>
       </div>
 
       <div className="grid gap-3">
         {names.map((name, index) => (
-          <div key={index} className="grid grid-cols-[1fr_auto] gap-2">
-            <FieldShell label={`Player ${index + 1}`}>
-              <TextInput
-                value={name}
-                onChange={(event) => updateName(index, event.target.value)}
-                placeholder="Enter name"
-                autoComplete="off"
-              />
-            </FieldShell>
-            <div className="flex items-end gap-1">
-              <Button variant="ghost" className="px-3" onClick={() => moveName(index, -1)} aria-label="Move up">
-                <ArrowUp aria-hidden className="size-5" />
+          <div
+            key={index}
+            className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl border border-red-950/70 bg-black/35 p-2"
+          >
+            <span className="grid size-10 place-items-center rounded-xl bg-red-950/80 font-display text-sm text-red-300">
+              {index + 1}
+            </span>
+            <TextInput
+              value={name}
+              onChange={(event) => updateName(index, event.target.value)}
+              placeholder="Enter name"
+              autoComplete="off"
+              aria-label={`Player ${index + 1}`}
+              className="min-h-11 border-transparent bg-transparent px-2"
+            />
+            <div className="flex gap-1">
+              <Button variant="ghost" className="min-h-10 px-2.5" onClick={() => moveName(index, -1)} aria-label="Move up">
+                <ArrowUp aria-hidden className="size-4" />
               </Button>
-              <Button variant="ghost" className="px-3" onClick={() => moveName(index, 1)} aria-label="Move down">
-                <ArrowDown aria-hidden className="size-5" />
+              <Button variant="ghost" className="min-h-10 px-2.5" onClick={() => moveName(index, 1)} aria-label="Move down">
+                <ArrowDown aria-hidden className="size-4" />
               </Button>
               <Button
                 variant="ghost"
-                className="px-3 text-rose-200"
+                className="min-h-10 px-2.5 text-red-300"
                 onClick={() => removeName(index)}
                 aria-label="Remove player"
                 disabled={names.length <= MIN_PLAYERS}
               >
-                <Trash2 aria-hidden className="size-5" />
+                <Trash2 aria-hidden className="size-4" />
               </Button>
             </div>
           </div>
         ))}
       </div>
 
-      {error ? <p className="rounded-2xl bg-rose-500/15 p-3 text-sm font-bold text-rose-200">{error}</p> : null}
+      {error ? <p className="rounded-2xl border border-red-800/60 bg-red-950/50 p-3 text-sm font-bold text-red-300">{error}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Button

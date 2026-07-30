@@ -16,17 +16,27 @@ export function RoundResultScreen() {
 
   const spyNames = summary.spyPlayerIds.map((id) => getPlayerById(state, id).name).join(", ");
   const voteCounts = countVotes(summary.votes);
+  const spyWon = summary.winner === "spies";
 
   return (
     <div className="grid gap-5">
-      <Card className="grid gap-4 text-center">
-        <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">Round {summary.roundNumber} result</p>
-        <h1 className="text-4xl font-black text-white">
-          {summary.winner === "regulars" ? "Regular players win" : "Spy wins"}
+      <Card className="grid gap-5 text-center">
+        <p className="eyebrow">Round {summary.roundNumber} result</p>
+        <h1 className={`font-display text-5xl ${spyWon ? "text-[var(--accent-soft)]" : "text-white"}`}>
+          {spyWon ? "Spy wins" : "Regulars win"}
         </h1>
-        <div className="grid gap-3 rounded-3xl bg-white/5 p-4 text-left text-sm leading-6 text-slate-200">
-          <p><strong className="text-white">Spy:</strong> {spyNames}</p>
-          <p><strong className="text-white">Secret:</strong> {summary.secret.value}</p>
+        <div className="grid gap-3 rounded-3xl border border-red-950/80 bg-black/45 p-4 text-left text-sm leading-6 text-zinc-200">
+          {summary.endedByTimeout ? (
+            <p>
+              <strong className="text-white">Timeout:</strong> Time ran out before the spy was voted out.
+            </p>
+          ) : null}
+          <p>
+            <strong className="text-white">Spy:</strong> {spyNames}
+          </p>
+          <p>
+            <strong className="text-white">Secret:</strong> {summary.secret.value}
+          </p>
           <p>
             <strong className="text-white">Group identified spy:</strong>{" "}
             {summary.voteResult.groupIdentifiedSpy ? "Yes" : "No"}
@@ -55,20 +65,26 @@ export function RoundResultScreen() {
       </Card>
 
       <Card className="grid gap-3">
-        <h2 className="text-xl font-black text-white">Votes</h2>
+        <h2 className="font-display text-3xl text-white">Votes</h2>
         <div className="grid gap-2">
           {summary.votes.map((vote) => (
-            <div key={vote.voterId} className="flex justify-between rounded-2xl bg-white/5 px-4 py-3 text-sm">
-              <span className="font-bold text-slate-100">{getPlayerById(state, vote.voterId).name}</span>
-              <span className="text-slate-300">voted for {getPlayerById(state, vote.targetId).name}</span>
+            <div
+              key={vote.voterId}
+              className="flex justify-between rounded-2xl border border-red-950/70 bg-black/40 px-4 py-3 text-sm"
+            >
+              <span className="font-bold text-red-50">{getPlayerById(state, vote.voterId).name}</span>
+              <span className="text-zinc-300">→ {getPlayerById(state, vote.targetId).name}</span>
             </div>
           ))}
         </div>
-        <div className="mt-2 grid gap-2 border-t border-white/10 pt-3">
+        <div className="mt-1 grid gap-2 border-t border-red-950/80 pt-3">
           {state.players.map((player) => (
-            <div key={player.id} className="flex justify-between rounded-2xl bg-white/5 px-4 py-3 text-sm">
-              <span className="font-bold text-slate-100">{player.name}</span>
-              <span className="text-slate-300">{voteCounts.get(player.id) ?? 0} total votes</span>
+            <div
+              key={player.id}
+              className="flex justify-between rounded-2xl border border-red-950/70 bg-black/40 px-4 py-3 text-sm"
+            >
+              <span className="font-bold text-red-50">{player.name}</span>
+              <span className="text-zinc-300">{voteCounts.get(player.id) ?? 0} votes</span>
             </div>
           ))}
         </div>

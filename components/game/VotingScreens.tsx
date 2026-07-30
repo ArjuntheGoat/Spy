@@ -1,33 +1,9 @@
 "use client";
 
-import { Vote } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { PromptCard } from "@/components/ui/PromptCard";
 import { useGame } from "@/features/game/GameProvider";
 import { getCurrentVotingPlayer, getPlayerById } from "@/features/game/selectors";
-
-export function VoteHandoff() {
-  const { state, dispatch } = useGame();
-  const player = getCurrentVotingPlayer(state);
-
-  if (!player) {
-    return null;
-  }
-
-  return (
-    <Card className="grid gap-6 text-center">
-      <div className="mx-auto grid size-16 place-items-center rounded-3xl bg-teal-300 text-slate-950">
-        <Vote aria-hidden className="size-8" />
-      </div>
-      <div>
-        <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">Private vote</p>
-        <h1 className="mt-3 text-4xl font-black text-white">Pass the device to {player.name}</h1>
-        <p className="mt-3 text-slate-300">Vote privately. Current vote totals will stay hidden.</p>
-      </div>
-      <Button onClick={() => dispatch({ type: "CONFIRM_VOTE_HANDOFF" })}>I am {player.name}</Button>
-    </Card>
-  );
-}
 
 export function VotingScreen() {
   const { state, dispatch } = useGame();
@@ -38,29 +14,38 @@ export function VotingScreen() {
   }
 
   return (
-    <Card className="grid gap-5">
-      <div className="text-center">
-        <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">{voter.name}&apos;s vote</p>
-        <h1 className="mt-3 text-3xl font-black text-white">Who is the spy?</h1>
-        <p className="mt-2 text-sm text-slate-300">Your vote will be hidden immediately after submission.</p>
+    <PromptCard eyebrow="Private vote">
+      <div>
+        <h1 className="font-display text-4xl text-white">Pass to {voter.name}</h1>
+        <p className="mt-3 text-sm leading-6 text-zinc-300">
+          Tap the player you think is the spy. Your choice stays hidden until everyone has voted.
+        </p>
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid gap-3 text-left">
         {state.players
           .filter((player) => player.active)
-          .map((player) => (
-            <Button
-              key={player.id}
-              variant="secondary"
-              disabled={!state.settings.allowSelfVote && player.id === voter.id}
-              onClick={() => dispatch({ type: "SUBMIT_VOTE", targetId: player.id })}
-            >
-              {player.name}
-              {!state.settings.allowSelfVote && player.id === voter.id ? " (you)" : ""}
-            </Button>
-          ))}
+          .map((player) => {
+            const isSelf = player.id === voter.id;
+            const disabled = !state.settings.allowSelfVote && isSelf;
+
+            return (
+              <button
+                key={player.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => dispatch({ type: "SUBMIT_VOTE", targetId: player.id })}
+                className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-red-900/60 bg-black/60 px-4 text-left transition hover:border-red-500 hover:bg-red-950/40 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span className="font-display text-xl tracking-wide text-white">{player.name}</span>
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-red-400">
+                  {disabled ? "You" : "Vote"}
+                </span>
+              </button>
+            );
+          })}
       </div>
-    </Card>
+    </PromptCard>
   );
 }
 
@@ -80,17 +65,20 @@ export function VoteResultScreen() {
       : "Nobody";
 
   return (
-    <Card className="grid gap-5 text-center">
-      <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">Vote complete</p>
-      <h1 className="text-3xl font-black text-white">{voteResult.tied ? "The vote is tied" : `${accusedNames} is accused`}</h1>
-      <p className="text-sm leading-6 text-slate-300">
+    <PromptCard eyebrow="Vote complete">
+      <h1 className="font-display text-4xl text-white">
+        {voteResult.tied ? "The vote is tied" : `${accusedNames} is accused`}
+      </h1>
+      <p className="text-sm leading-6 text-zinc-300">
         {voteResult.tied
           ? state.settings.tieRule === "spy_wins"
             ? "Your selected rule says ties favor the spy."
             : "Your selected rule requires another private vote."
-          : "The group has made its accusation. Confirm to resolve the round."}
+          : "Confirm to resolve the round and reveal the truth."}
       </p>
-      <Button onClick={() => dispatch({ type: "CONFIRM_ACCUSATION_RESULT" })}>Confirm Result</Button>
-    </Card>
+      <Button className="min-h-14 text-lg" onClick={() => dispatch({ type: "CONFIRM_ACCUSATION_RESULT" })}>
+        Confirm Result
+      </Button>
+    </PromptCard>
   );
 }

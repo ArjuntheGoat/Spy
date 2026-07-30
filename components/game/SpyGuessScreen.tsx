@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { TextInput } from "@/components/ui/Field";
+import { PromptCard } from "@/components/ui/PromptCard";
 import { useGame } from "@/features/game/GameProvider";
 import { getPlayerById } from "@/features/game/selectors";
 
@@ -19,11 +19,10 @@ export function SpyGuessScreen() {
   const spy = getPlayerById(state, spyGuess.spyPlayerId);
 
   return (
-    <Card className="grid gap-5 text-center">
-      <p className="text-sm font-bold uppercase tracking-[0.25em] text-rose-200">Final spy guess</p>
-      <h1 className="text-3xl font-black text-white">Pass the device to {spy.name}</h1>
-      <p className="text-sm leading-6 text-slate-300">
-        The group found the spy. The spy gets one chance to name the secret before it is revealed.
+    <PromptCard eyebrow="Final spy guess">
+      <h1 className="font-display text-4xl text-white">Pass to {spy.name}</h1>
+      <p className="text-sm leading-6 text-zinc-300">
+        The group found the spy. One guess for the secret — then the truth is revealed.
       </p>
       <TextInput
         value={guess}
@@ -32,9 +31,13 @@ export function SpyGuessScreen() {
         aria-label="Spy guess"
         autoComplete="off"
       />
-      <Button disabled={!guess.trim()} onClick={() => dispatch({ type: "SUBMIT_SPY_GUESS", guess })}>
+      <Button
+        className="min-h-14 text-lg"
+        disabled={!guess.trim()}
+        onClick={() => dispatch({ type: "SUBMIT_SPY_GUESS", guess })}
+      >
         Submit One Guess
       </Button>
-    </Card>
+    </PromptCard>
   );
 }

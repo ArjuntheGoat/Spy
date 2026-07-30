@@ -1,20 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Card } from "@/components/ui/Card";
-import { DiscussionReadyScreen, DiscussionScreen } from "./DiscussionScreen";
+import { PromptCard } from "@/components/ui/PromptCard";
+import { DepartingRoleCard, type DepartingRoleSnapshot } from "./DepartingRoleCard";
 import { FinalResultsScreen } from "./FinalResultsScreen";
 import { GameSettings } from "./GameSettings";
 import { HomeScreen } from "./HomeScreen";
 import { PlayerSetup } from "./PlayerSetup";
-import { PrivacyCover } from "./PrivacyCover";
-import { RoleHandoff } from "./RoleHandoff";
 import { RoleReveal } from "./RoleReveal";
 import { RoundResultScreen } from "./RoundResultScreen";
+import { RoundTimerBar } from "./RoundTimerBar";
 import { SpyGuessScreen } from "./SpyGuessScreen";
-import { VoteHandoff, VoteResultScreen, VotingScreen } from "./VotingScreens";
+import { VoteResultScreen, VotingScreen } from "./VotingScreens";
 import { useGame } from "@/features/game/GameProvider";
+import { TIMER_TICK_PHASES } from "@/features/game/state-machine";
 
 function PreparingRound() {
   const { dispatch } = useGame();
@@ -24,57 +24,97 @@ function PreparingRound() {
   }, [dispatch]);
 
   return (
-    <Card className="text-center">
-      <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">Preparing</p>
-      <h1 className="mt-3 text-3xl font-black text-white">Shuffling roles...</h1>
-    </Card>
+    <PromptCard eyebrow="Preparing">
+      <h1 className="font-display text-4xl text-white">Shuffling roles</h1>
+      <p className="text-sm text-zinc-400">Hand the device around when the first card appears.</p>
+    </PromptCard>
   );
 }
 
-function PhaseScreen() {
+function PhaseScreen({ onRoleDepart }: { onRoleDepart: (snapshot: DepartingRoleSnapshot) => void }) {
   const { state } = useGame();
+  const revealKey = state.currentRound
+    ? `${state.currentRound.roundNumber}-${state.currentRound.revealIndex}`
+    : "reveal";
+  const voteKey = state.currentRound
+    ? `${state.currentRound.roundNumber}-${state.currentRound.voteIndex}`
+    : "vote";
+
+  let content: React.ReactNode = null;
 
   switch (state.phase) {
     case "home":
-      return <HomeScreen />;
+      content = <HomeScreen />;
+      break;
     case "setup_players":
-      return <PlayerSetup />;
+      content = <PlayerSetup />;
+      break;
     case "setup_settings":
-      return <GameSettings />;
+      content = <GameSettings />;
+      break;
     case "prepare_roles":
-      return <PreparingRound />;
-    case "role_handoff":
-      return <RoleHandoff />;
+      content = <PreparingRound />;
+      break;
     case "role_reveal":
-      return <RoleReveal />;
-    case "discussion_ready":
-      return <DiscussionReadyScreen />;
+      // No screen transition here — role cards handle their own motion.
+      return <RoleReveal key={revealKey} onDepart={onRoleDepart} />;
     case "discussion":
-      return <DiscussionScreen />;
-    case "vote_handoff":
-      return <VoteHandoff />;
-    case "voting":
-      return <VotingScreen />;
-    case "vote_result":
-      return <VoteResultScreen />;
-    case "spy_guess":
-      return <SpyGuessScreen />;
-    case "round_result":
-      return <RoundResultScreen />;
-    case "game_result":
-      return <FinalResultsScreen />;
-    default:
+      // Timer-only screen is rendered by RoundTimerBar.
       return null;
+    case "voting":
+      content = <VotingScreen key={voteKey} />;
+      break;
+    case "vote_result":
+      content = <VoteResultScreen />;
+      break;
+    case "spy_guess":
+      content = <SpyGuessScreen />;
+      break;
+    case "round_result":
+      content = <RoundResultScreen />;
+      break;
+    case "game_result":
+      content = <FinalResultsScreen />;
+      break;
+    default:
+      content = null;
   }
+
+  return (
+    <div key={state.phase} className="phase-screen">
+      {content}
+    </div>
+  );
+}
+
+function RoundTimerTicker() {
+  const { state, dispatch } = useGame();
+  const running =
+    Boolean(state.currentRound?.timer.running) && TIMER_TICK_PHASES.includes(state.phase);
+
+  useEffect(() => {
+    if (!running) {
+      return;
+    }
+
+    const id = window.setInterval(() => dispatch({ type: "TICK_TIMER", seconds: 1 }), 1000);
+    return () => window.clearInterval(id);
+  }, [dispatch, running]);
+
+  return null;
 }
 
 export function GameApp() {
-  const { state } = useGame();
+  const [departingRole, setDepartingRole] = useState<DepartingRoleSnapshot | null>(null);
 
   return (
     <AppShell>
-      <PhaseScreen />
-      {state.privacyCoverVisible ? <PrivacyCover /> : null}
+      <RoundTimerTicker />
+      <RoundTimerBar />
+      {departingRole ? (
+        <DepartingRoleCard snapshot={departingRole} onFinished={() => setDepartingRole(null)} />
+      ) : null}
+      <PhaseScreen onRoleDepart={setDepartingRole} />
     </AppShell>
   );
 }

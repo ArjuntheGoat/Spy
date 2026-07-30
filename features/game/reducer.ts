@@ -1,6 +1,16 @@
 import { createInitialGameState } from "./defaults";
-import { assertTransition } from "./state-machine";
-import type { ActiveRound, GameAction, GamePhase, GameState, Player, RoundSummary, SpyGuessState, Winner } from "./types";
+import { assertTransition, TIMER_TICK_PHASES } from "./state-machine";
+import type {
+  ActiveRound,
+  GameAction,
+  GamePhase,
+  GameState,
+  Player,
+  RoundSummary,
+  SpyGuessState,
+  VoteResult,
+  Winner,
+} from "./types";
 import { assignRoles, createPlayerOrder, getSpyPlayerIds } from "./rules/roles";
 import { selectSecret } from "./rules/secrets";
 import { determineRoundWinner, applyRoundScore } from "./rules/scoring";
@@ -41,22 +51,40 @@ function getCurrentRound(state: GameState): ActiveRound {
   return state.currentRound;
 }
 
-function completeRound(state: GameState, winner: Winner, spyGuess: SpyGuessState | null): GameState {
-  const round = getCurrentRound(state);
+function emptyVoteResult(): VoteResult {
+  return {
+    topVotedPlayerIds: [],
+    accusedPlayerId: null,
+    tied: false,
+    groupIdentifiedSpy: false,
+  };
+}
 
-  if (!round.voteResult) {
-    throw new Error("Cannot complete a round before votes are resolved.");
-  }
+function stopTimer(round: ActiveRound): ActiveRound {
+  return {
+    ...round,
+    timer: { ...round.timer, running: false },
+  };
+}
 
+function completeRound(
+  state: GameState,
+  winner: Winner,
+  spyGuess: SpyGuessState | null,
+  endedByTimeout = false,
+): GameState {
+  const round = stopTimer(getCurrentRound(state));
+  const voteResult = round.voteResult ?? emptyVoteResult();
   const spyPlayerIds = getSpyPlayerIds(round.roles);
   const summary: RoundSummary = {
     roundNumber: round.roundNumber,
     secret: round.secret,
     spyPlayerIds,
     votes: round.votes,
-    voteResult: round.voteResult,
+    voteResult,
     spyGuess,
     winner,
+    endedByTimeout,
   };
 
   return transition(
@@ -70,12 +98,17 @@ function completeRound(state: GameState, winner: Winner, spyGuess: SpyGuessState
       },
       currentRound: {
         ...round,
+        voteResult,
         spyGuess,
         winner,
       },
     },
     "round_result",
   );
+}
+
+function spyHasBeenVotedOut(round: ActiveRound): boolean {
+  return round.voteResult?.groupIdentifiedSpy === true;
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -127,7 +160,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case "PREPARE_ROUND": {
       if (state.phase !== "prepare_roles" && state.phase !== "round_result") {
-        throw new Error("Cannot prepare roles from this phase.");
+        return state;
       }
 
       const previousRound = state.rounds.at(-1);
@@ -144,7 +177,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         revealOrder,
         revealIndex: 0,
         revealedPlayerIds: [],
-        discussion: {
+        timer: {
           durationSeconds: state.settings.discussionSeconds,
           remainingSeconds: state.settings.discussionSeconds,
           running: false,
@@ -159,11 +192,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         winner: null,
       };
 
-      return transition({ ...state, currentRound: nextRound }, "role_handoff");
+      return transition({ ...state, currentRound: nextRound }, "role_reveal");
     }
-
-    case "CONFIRM_ROLE_HANDOFF":
-      return transition(state, "role_reveal");
 
     case "HIDE_ROLE": {
       const round = getCurrentRound(state);
@@ -175,7 +205,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       const revealedPlayerIds = [...round.revealedPlayerIds, playerId];
       const revealIndex = round.revealIndex + 1;
-      const nextPhase = revealIndex >= round.revealOrder.length ? "discussion_ready" : "role_handoff";
+      const rolesComplete = revealIndex >= round.revealOrder.length;
 
       return transition(
         {
@@ -184,54 +214,55 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             ...round,
             revealIndex,
             revealedPlayerIds,
-          },
-          privacyCoverVisible: true,
-        },
-        nextPhase,
-      );
-    }
-
-    case "START_DISCUSSION": {
-      const round = getCurrentRound(state);
-      return transition(
-        {
-          ...state,
-          currentRound: {
-            ...round,
-            discussion: { ...round.discussion, running: true },
+            timer: rolesComplete ? { ...round.timer, running: true } : round.timer,
           },
         },
-        "discussion",
+        rolesComplete ? "discussion" : "role_reveal",
       );
     }
 
     case "TICK_TIMER": {
       const round = getCurrentRound(state);
 
-      if (state.phase !== "discussion" || !round.discussion.running) {
+      if (!TIMER_TICK_PHASES.includes(state.phase) || !round.timer.running) {
         return state;
       }
 
-      const remainingSeconds = Math.max(0, round.discussion.remainingSeconds - action.seconds);
+      const remainingSeconds = Math.max(0, round.timer.remainingSeconds - action.seconds);
       const nextState = stamp({
         ...state,
         currentRound: {
           ...round,
-          discussion: { ...round.discussion, remainingSeconds },
+          timer: { ...round.timer, remainingSeconds },
         },
       });
 
-      return remainingSeconds === 0 ? transition(nextState, "vote_handoff") : nextState;
+      if (remainingSeconds > 0) {
+        return nextState;
+      }
+
+      if (spyHasBeenVotedOut(round)) {
+        return stamp({
+          ...nextState,
+          currentRound: stopTimer(getCurrentRound(nextState)),
+        });
+      }
+
+      return completeRound(nextState, "spies", null, true);
     }
 
     case "TOGGLE_TIMER": {
       const round = getCurrentRound(state);
 
+      if (!TIMER_TICK_PHASES.includes(state.phase)) {
+        return state;
+      }
+
       return stamp({
         ...state,
         currentRound: {
           ...round,
-          discussion: { ...round.discussion, running: !round.discussion.running },
+          timer: { ...round.timer, running: !round.timer.running },
         },
       });
     }
@@ -249,9 +280,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case "END_DISCUSSION":
-      return transition(state, "vote_handoff");
-
-    case "CONFIRM_VOTE_HANDOFF":
       return transition(state, "voting");
 
     case "SUBMIT_VOTE": {
@@ -274,14 +302,16 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const voteIndex = round.voteIndex + 1;
 
       if (voteIndex >= round.voteOrder.length) {
+        const voteResult = resolveVotes(votes, round.roles, state.settings.tieRule);
         const resolvedRound = {
           ...round,
           voteIndex,
           votes,
-          voteResult: resolveVotes(votes, round.roles, state.settings.tieRule),
+          voteResult,
+          timer: voteResult.groupIdentifiedSpy ? { ...round.timer, running: false } : round.timer,
         };
 
-        return transition({ ...state, currentRound: resolvedRound, privacyCoverVisible: true }, "vote_result");
+        return transition({ ...state, currentRound: resolvedRound }, "vote_result");
       }
 
       return transition(
@@ -292,9 +322,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             voteIndex,
             votes,
           },
-          privacyCoverVisible: true,
         },
-        "vote_handoff",
+        "voting",
       );
     }
 
@@ -314,10 +343,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
               voteIndex: 0,
               votes: [],
               voteResult: null,
+              timer: { ...round.timer, running: round.timer.remainingSeconds > 0 },
             },
-            privacyCoverVisible: true,
           },
-          "vote_handoff",
+          "voting",
         );
       }
 
@@ -328,7 +357,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           {
             ...state,
             currentRound: {
-              ...round,
+              ...stopTimer(round),
               spyGuess: {
                 spyPlayerId,
                 submitted: false,
@@ -376,12 +405,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case "END_GAME":
       return transition(state, "game_result");
-
-    case "SHOW_PRIVACY_COVER":
-      return stamp({ ...state, privacyCoverVisible: true });
-
-    case "HIDE_PRIVACY_COVER":
-      return stamp({ ...state, privacyCoverVisible: false });
 
     default:
       return state;

@@ -1,5 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Oswald, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
+
+const display = Oswald({
+  subsets: ["latin"],
+  variable: "--font-display",
+});
+
+const body = Source_Sans_3({
+  subsets: ["latin"],
+  variable: "--font-body",
+});
 
 export const metadata: Metadata = {
   title: "Spy",
@@ -9,7 +20,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#08111f",
+  themeColor: "#050505",
 };
 
 export default function RootLayout({
@@ -18,8 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

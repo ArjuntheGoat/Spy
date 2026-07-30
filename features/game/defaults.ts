@@ -29,7 +29,6 @@ export function createInitialGameState(): GameState {
       regularWins: 0,
       spyWins: 0,
     },
-    privacyCoverVisible: false,
     createdAt: now,
     updatedAt: now,
   };

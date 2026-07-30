@@ -2,8 +2,14 @@
 
 :root {
   color-scheme: dark;
-  --background: #08111f;
-  --foreground: #f7fbff;
+  --background: #050505;
+  --foreground: #fff5f5;
+  --accent: #e10600;
+  --accent-soft: #ff2a2a;
+  --panel: #0c0c0c;
+  --panel-elevated: #141414;
+  --muted: #a1a1aa;
+  --line: rgba(225, 6, 0, 0.35);
 }
 
 * {
@@ -12,17 +18,30 @@
 
 html {
   min-height: 100%;
+  overflow-x: hidden;
   background: var(--background);
 }
 
 body {
   min-height: 100%;
   margin: 0;
+  overflow-x: hidden;
   background:
-    radial-gradient(circle at top left, rgba(45, 212, 191, 0.14), transparent 32rem),
-    linear-gradient(160deg, #08111f 0%, #121826 55%, #090d16 100%);
+    radial-gradient(circle at 50% -10%, rgba(225, 6, 0, 0.28), transparent 42%),
+    radial-gradient(circle at 100% 100%, rgba(225, 6, 0, 0.12), transparent 30%),
+    linear-gradient(180deg, #0a0505 0%, #050505 45%, #000000 100%);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), Impact, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 button,
@@ -36,9 +55,27 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
-a:focus-visible {
-  outline: 3px solid #2dd4bf;
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+
+.eyebrow {
+  color: var(--accent-soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.surface {
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(28, 8, 8, 0.95) 0%, rgba(8, 8, 8, 0.96) 100%);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -49,5 +86,127 @@ a:focus-visible {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.role-flip-scene {
+  perspective: 1400px;
+}
+
+.role-deck-item {
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.role-deck-item.is-entering {
+  animation: role-card-enter 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.role-deck-item.is-exiting {
+  animation: role-card-exit 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes role-card-enter {
+  from {
+    opacity: 0;
+    transform: translate(35vw, -110vh) rotate(-12deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes role-card-exit {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-35vw, -110vh) rotate(12deg);
+  }
+}
+
+.role-flip-card {
+  position: relative;
+  min-height: 32rem;
+  transform-style: preserve-3d;
+  transition: transform 0.65s ease;
+}
+
+.role-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.role-flip-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  border-radius: 2rem;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #1a0808 0%, #050505 100%);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.role-flip-face-back {
+  transform: rotateY(180deg);
+}
+
+.static-departing-face {
+  position: relative;
+  inset: auto;
+  min-height: 32rem;
+  transform: none;
+  backface-visibility: visible;
+}
+
+@media (min-width: 640px) {
+  .role-flip-card {
+    min-height: 34rem;
+  }
+
+  .role-flip-face {
+    padding: 3rem 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-flip-card {
+    transition: none;
+  }
+
+  .role-deck-item.is-entering,
+  .role-deck-item.is-exiting {
+    animation: none;
+  }
+
+  .phase-screen {
+    animation: none;
+  }
+}
+
+.phase-screen {
+  animation: phase-screen-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes phase-screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

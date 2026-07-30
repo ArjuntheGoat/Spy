@@ -47,12 +47,12 @@ export function GameSettings() {
   }
 
   return (
-    <Card className="grid gap-5">
+    <Card className="grid gap-6">
       <div>
-        <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-200">Game settings</p>
-        <h1 className="mt-2 text-3xl font-black text-white">Choose the rules</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-300">
-          Default rules: one spy, no self-votes, ties favor the spy, and a correctly accused spy gets one guess.
+        <p className="eyebrow">Game settings</p>
+        <h1 className="font-display mt-2 text-4xl text-white">Choose the rules</h1>
+        <p className="mt-2 text-sm leading-6 text-zinc-300">
+          Defaults: one spy, no self-votes, ties favor the spy, and a caught spy gets one guess.
         </p>
       </div>
 
@@ -84,7 +84,7 @@ export function GameSettings() {
           </Select>
         </FieldShell>
 
-        <FieldShell label="Discussion duration">
+        <FieldShell label="Round timer" hint="If time runs out before the spy is voted out, the spy wins.">
           <Select
             value={settings.discussionSeconds}
             onChange={(event) => update({ discussionSeconds: Number(event.target.value) })}
@@ -127,26 +127,29 @@ export function GameSettings() {
         </FieldShell>
       ) : null}
 
-      <div className="grid gap-3 rounded-2xl bg-white/5 p-4 text-sm text-slate-200">
+      <div className="grid gap-2 rounded-2xl border border-red-950/80 bg-black/40 p-3">
         {[
           ["Spy may guess after being caught", "spyMayGuess"],
           ["Anonymous voting", "anonymousVoting"],
           ["Randomize player order each round", "randomizePlayerOrderEachRound"],
           ["Allow self-voting", "allowSelfVote"],
         ].map(([label, key]) => (
-          <label key={key} className="flex min-h-10 items-center gap-3">
+          <label
+            key={key}
+            className="flex min-h-12 items-center gap-3 rounded-xl px-3 transition hover:bg-red-950/40"
+          >
             <input
               type="checkbox"
-              className="size-5 accent-teal-300"
+              className="size-5 accent-[var(--accent)]"
               checked={Boolean(settings[key as keyof GameSettingsType])}
               onChange={(event) => update({ [key]: event.target.checked } as Partial<GameSettingsType>)}
             />
-            <span>{label}</span>
+            <span className="text-sm text-zinc-200">{label}</span>
           </label>
         ))}
       </div>
 
-      {error ? <p className="rounded-2xl bg-rose-500/15 p-3 text-sm font-bold text-rose-200">{error}</p> : null}
+      {error ? <p className="rounded-2xl border border-red-800/60 bg-red-950/50 p-3 text-sm font-bold text-red-300">{error}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Button variant="secondary" onClick={() => dispatch({ type: "BACK_TO_PLAYERS" })}>

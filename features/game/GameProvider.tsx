@@ -28,17 +28,6 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     saveUnfinishedGame(state);
   }, [state]);
 
-  useEffect(() => {
-    const hidePrivateContent = () => dispatch({ type: "SHOW_PRIVACY_COVER" });
-    window.addEventListener("blur", hidePrivateContent);
-    document.addEventListener("visibilitychange", hidePrivateContent);
-
-    return () => {
-      window.removeEventListener("blur", hidePrivateContent);
-      document.removeEventListener("visibilitychange", hidePrivateContent);
-    };
-  }, []);
-
   const value = useMemo(() => ({ state, dispatch }), [state]);
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

@@ -1,16 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Eye, ShieldAlert, UserRound } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { useState } from "react";
+import { Eye } from "lucide-react";
+import { DepartingRoleSnapshot, RoleRevealContent } from "./DepartingRoleCard";
 import { useGame } from "@/features/game/GameProvider";
 import { getCurrentRevealPlayer, getRoleForPlayer } from "@/features/game/selectors";
 
-export function RoleReveal() {
+type RoleRevealProps = {
+  onDepart: (snapshot: DepartingRoleSnapshot) => void;
+};
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function RoleReveal({ onDepart }: RoleRevealProps) {
   const { state, dispatch } = useGame();
   const [revealed, setRevealed] = useState(false);
-  const timeoutRef = useRef<number | null>(null);
+  const [locking, setLocking] = useState(false);
   const player = getCurrentRevealPlayer(state);
   const round = state.currentRound;
 
@@ -19,71 +26,96 @@ export function RoleReveal() {
   }
 
   const role = getRoleForPlayer(round.roles, player.id);
+  const playerName = player.name;
+  const secretValue = round.secret.value;
+  const roundNumber = round.roundNumber;
+  const playerRole = role.role;
 
-  function startHold() {
-    timeoutRef.current = window.setTimeout(() => setRevealed(true), 650);
+  function hideRole() {
+    if (locking) {
+      return;
+    }
+
+    setLocking(true);
+
+    const snapshot: DepartingRoleSnapshot = {
+      playerName,
+      role: playerRole,
+      secretValue,
+      roundNumber,
+    };
+
+    if (!prefersReducedMotion()) {
+      onDepart(snapshot);
+    }
+
+    setRevealed(false);
+    dispatch({ type: "HIDE_ROLE" });
   }
 
-  function cancelHold() {
-    if (timeoutRef.current) {
-      window.clearTimeout(timeoutRef.current);
+  function handleCardActivate() {
+    if (locking) {
+      return;
     }
+
+    if (revealed) {
+      hideRole();
+      return;
+    }
+
+    setRevealed(true);
   }
 
   return (
-    <Card className="grid gap-6 text-center">
-      {!revealed ? (
-        <>
-          <div className="mx-auto grid size-16 place-items-center rounded-3xl bg-amber-300 text-slate-950">
+    <div className="role-flip-scene mx-auto w-full max-w-md">
+      <div className={`role-flip-card ${revealed ? "is-flipped" : ""}`}>
+        <div
+          role="button"
+          tabIndex={revealed ? -1 : 0}
+          className="role-flip-face cursor-pointer"
+          aria-label={`Reveal private role for ${playerName}`}
+          onClick={handleCardActivate}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              handleCardActivate();
+            }
+          }}
+        >
+          <p className="eyebrow">Round {roundNumber}</p>
+          <div className="mx-auto grid size-16 place-items-center rounded-3xl bg-[var(--accent)] text-white">
             <Eye aria-hidden className="size-8" />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-white">Make sure everyone looks away</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              Press and hold to reveal your private role. Release before it appears if anyone nearby can see.
+            <h1 className="font-display text-4xl text-white">Pass to {playerName}</h1>
+            <p className="mt-3 text-sm leading-6 text-zinc-300">
+              Everyone else look away, then tap the card to reveal the private role.
             </p>
           </div>
-          <Button
-            className="min-h-20 text-lg"
-            onPointerDown={startHold}
-            onPointerUp={cancelHold}
-            onPointerLeave={cancelHold}
-            onKeyDown={(event) => {
-              if (event.key === " " || event.key === "Enter") setRevealed(true);
-            }}
-          >
-            Press and Hold to Reveal
-          </Button>
-        </>
-      ) : (
-        <>
-          <div
-            className={`mx-auto grid size-16 place-items-center rounded-3xl ${
-              role.role === "spy" ? "bg-rose-400" : "bg-teal-300"
-            } text-slate-950`}
-          >
-            {role.role === "spy" ? <ShieldAlert aria-hidden className="size-8" /> : <UserRound aria-hidden className="size-8" />}
-          </div>
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-slate-400">{player.name}</p>
-            {role.role === "spy" ? (
-              <>
-                <h1 className="mt-3 text-4xl font-black text-white">You are the spy</h1>
-                <p className="mt-3 text-slate-300">You do not know the secret. Listen carefully and blend in.</p>
-              </>
-            ) : (
-              <>
-                <h1 className="mt-3 text-3xl font-black text-white">You are a regular player</h1>
-                <p className="mt-4 text-sm font-bold uppercase tracking-[0.25em] text-teal-200">The secret is</p>
-                <p className="mt-2 rounded-3xl bg-white p-5 text-4xl font-black text-slate-950">{round.secret.value}</p>
-              </>
-            )}
-          </div>
-          <Button variant="secondary" onClick={() => dispatch({ type: "HIDE_ROLE" })}>
-            Hide Role
-          </Button>
-        </>
-      )}
-    </Card>
+          <p className="eyebrow">Tap to reveal</p>
+        </div>
+
+        <div
+          role="button"
+          tabIndex={revealed ? 0 : -1}
+          className="role-flip-face role-flip-face-back cursor-pointer"
+          aria-label="Hide role and continue to the next player"
+          onClick={handleCardActivate}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              handleCardActivate();
+            }
+          }}
+        >
+          <RoleRevealContent
+            playerName={playerName}
+            role={playerRole}
+            secretValue={secretValue}
+            actions={<p className="eyebrow">Tap to hide</p>}
+          />
+        </div>
+      </div>
+    </div>
   );
 }
