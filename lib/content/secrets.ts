@@ -9,3 +9,7 @@ export function getCategories(secretType: SecretType): SecretCategory[] {
 export function getCategory(secretType: SecretType, categoryId: string): SecretCategory | null {
   return getCategories(secretType).find((category) => category.id === categoryId) ?? null;
 }
+
+export function getAllEntries(secretType: SecretType): string[] {
+  return getCategories(secretType).flatMap((category) => category.entries);
+}

@@ -3,7 +3,7 @@ import { createId } from "@/lib/utils/ids";
 
 export const defaultSettings: GameSettings = {
   secretType: "locations",
-  categoryId: "everyday",
+  categoryId: "all",
   customSecrets: [],
   discussionSeconds: 300,
   spyMayGuess: true,

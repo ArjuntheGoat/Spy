@@ -26,22 +26,29 @@ const ruleToggles: Array<[string, keyof GameSettingsType]> = [
   ["Allow self-voting", "allowSelfVote"],
 ];
 
+function normalizeSettings(settings: GameSettingsType): GameSettingsType {
+  if (settings.secretType === "locations" && settings.categoryId !== "custom") {
+    return { ...settings, categoryId: "all" };
+  }
+  return settings;
+}
+
 export function GameSettings() {
   const { state, dispatch } = useGame();
-  const [settings, setSettings] = useState<GameSettingsType>(state.settings);
+  const [settings, setSettings] = useState<GameSettingsType>(() => normalizeSettings(state.settings));
   const [customText, setCustomText] = useState(settings.customSecrets.join("\n"));
   const [error, setError] = useState<string | null>(null);
   const categories = useMemo(() => getCategories(settings.secretType), [settings.secretType]);
 
   function update(partial: Partial<GameSettingsType>) {
-    setSettings((current) => ({ ...current, ...partial }));
+    setSettings((current) => normalizeSettings({ ...current, ...partial }));
   }
 
   function submit() {
-    const candidate = {
+    const candidate = normalizeSettings({
       ...settings,
       customSecrets: parseCustomSecrets(customText),
-    };
+    });
     const result = gameSettingsSchema.safeParse(candidate);
 
     if (!result.success) {
@@ -71,7 +78,10 @@ export function GameSettings() {
               const secretType = event.target.value as SecretType;
               update({
                 secretType,
-                categoryId: getCategories(secretType)[0]?.id ?? defaultSettings.categoryId,
+                categoryId:
+                  secretType === "locations"
+                    ? "all"
+                    : (getCategories(secretType)[0]?.id ?? defaultSettings.categoryId),
               });
             }}
           >
@@ -80,13 +90,31 @@ export function GameSettings() {
           </Select>
         </FieldShell>
 
-        <FieldShell label="Category">
-          <Select value={settings.categoryId} onChange={(event) => update({ categoryId: event.target.value })}>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.label}
-              </option>
-            ))}
+        <FieldShell
+          label={settings.secretType === "locations" ? "Location pool" : "Category"}
+          hint={
+            settings.secretType === "locations" && settings.categoryId !== "custom"
+              ? "Picks randomly from every location so the spy cannot narrow by category."
+              : undefined
+          }
+        >
+          <Select
+            value={
+              settings.secretType === "locations" && settings.categoryId !== "custom"
+                ? "all"
+                : settings.categoryId
+            }
+            onChange={(event) => update({ categoryId: event.target.value })}
+          >
+            {settings.secretType === "locations" ? (
+              <option value="all">All locations</option>
+            ) : (
+              categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.label}
+                </option>
+              ))
+            )}
             <option value="custom">Custom list</option>
           </Select>
         </FieldShell>
