@@ -38,7 +38,7 @@ export function RoleRevealContent({
         {isSpy ? (
           <>
             <h1 className="font-display text-5xl text-[var(--accent-soft)]">You are the spy</h1>
-            <p className="mt-3 text-zinc-300">You do not know the secret. Listen carefully and blend in.</p>
+            <p className="mt-4 text-zinc-300">You do not know the secret. Listen carefully and blend in.</p>
           </>
         ) : (
           <>

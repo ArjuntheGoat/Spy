@@ -19,6 +19,13 @@ const durations = [
   { label: "15 minutes", value: 900 },
 ];
 
+const ruleToggles: Array<[string, keyof GameSettingsType]> = [
+  ["Spy may guess after being caught", "spyMayGuess"],
+  ["Anonymous voting", "anonymousVoting"],
+  ["Randomize player order each round", "randomizePlayerOrderEachRound"],
+  ["Allow self-voting", "allowSelfVote"],
+];
+
 export function GameSettings() {
   const { state, dispatch } = useGame();
   const [settings, setSettings] = useState<GameSettingsType>(state.settings);
@@ -47,7 +54,7 @@ export function GameSettings() {
   }
 
   return (
-    <Card className="grid gap-6">
+    <Card className="mx-auto grid w-full max-w-2xl gap-6">
       <div>
         <p className="eyebrow">Game settings</p>
         <h1 className="font-display mt-2 text-4xl text-white">Choose the rules</h1>
@@ -56,7 +63,7 @@ export function GameSettings() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-x-4 gap-y-5 sm:grid-cols-2">
         <FieldShell label="Secret type">
           <Select
             value={settings.secretType}
@@ -84,7 +91,7 @@ export function GameSettings() {
           </Select>
         </FieldShell>
 
-        <FieldShell label="Round timer" hint="If time runs out before the spy is voted out, the spy wins.">
+        <FieldShell label="Round timer">
           <Select
             value={settings.discussionSeconds}
             onChange={(event) => update({ discussionSeconds: Number(event.target.value) })}
@@ -114,12 +121,16 @@ export function GameSettings() {
           </Select>
         </FieldShell>
 
-        <FieldShell label="Number of spies" hint="Version one supports one spy per round.">
+        <FieldShell label="Number of spies">
           <Select value={settings.spiesCount} onChange={(event) => update({ spiesCount: Number(event.target.value) })}>
             <option value={1}>1 spy</option>
           </Select>
         </FieldShell>
       </div>
+
+      <p className="rounded-2xl border border-red-950/70 bg-black/35 px-4 py-3 text-xs leading-5 text-zinc-400">
+        If time runs out before the spy is voted out, the spy wins. Version one supports one spy per round.
+      </p>
 
       {settings.categoryId === "custom" ? (
         <FieldShell label="Custom secrets" hint="Enter one secret per line or separate them with commas.">
@@ -127,29 +138,26 @@ export function GameSettings() {
         </FieldShell>
       ) : null}
 
-      <div className="grid gap-2 rounded-2xl border border-red-950/80 bg-black/40 p-3">
-        {[
-          ["Spy may guess after being caught", "spyMayGuess"],
-          ["Anonymous voting", "anonymousVoting"],
-          ["Randomize player order each round", "randomizePlayerOrderEachRound"],
-          ["Allow self-voting", "allowSelfVote"],
-        ].map(([label, key]) => (
+      <div className="grid gap-2 sm:grid-cols-2">
+        {ruleToggles.map(([label, key]) => (
           <label
             key={key}
-            className="flex min-h-12 items-center gap-3 rounded-xl px-3 transition hover:bg-red-950/40"
+            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-red-950/80 bg-black/40 px-4 transition hover:border-red-800 hover:bg-red-950/30"
           >
             <input
               type="checkbox"
-              className="size-5 accent-[var(--accent)]"
-              checked={Boolean(settings[key as keyof GameSettingsType])}
+              className="size-5 shrink-0 cursor-pointer accent-[var(--accent)]"
+              checked={Boolean(settings[key])}
               onChange={(event) => update({ [key]: event.target.checked } as Partial<GameSettingsType>)}
             />
-            <span className="text-sm text-zinc-200">{label}</span>
+            <span className="text-sm leading-5 text-zinc-200">{label}</span>
           </label>
         ))}
       </div>
 
-      {error ? <p className="rounded-2xl border border-red-800/60 bg-red-950/50 p-3 text-sm font-bold text-red-300">{error}</p> : null}
+      {error ? (
+        <p className="rounded-2xl border border-red-800/60 bg-red-950/50 p-3 text-sm font-bold text-red-300">{error}</p>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Button variant="secondary" onClick={() => dispatch({ type: "BACK_TO_PLAYERS" })}>

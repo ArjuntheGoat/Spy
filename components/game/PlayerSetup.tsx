@@ -70,7 +70,7 @@ export function PlayerSetup() {
               placeholder="Enter name"
               autoComplete="off"
               aria-label={`Player ${index + 1}`}
-              className="min-h-11 border-transparent bg-transparent px-2"
+              className="!min-h-11 !border-transparent !bg-transparent !px-0 !pl-0.5"
             />
             <div className="flex gap-1">
               <Button variant="ghost" className="min-h-10 px-2.5" onClick={() => moveName(index, -1)} aria-label="Move up">
