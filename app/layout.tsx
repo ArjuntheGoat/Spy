@@ -15,6 +15,10 @@ const body = Source_Sans_3({
 export const metadata: Metadata = {
   title: "Spy",
   description: "A pass-and-play hidden-role party game for one shared device.",
+  icons: {
+    icon: [{ url: "/spy-icon.png", type: "image/png" }],
+    apple: [{ url: "/spy-icon.png", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

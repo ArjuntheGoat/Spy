@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useReducer } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import { createInitialGameState } from "./defaults";
 import { gameReducer } from "./reducer";
 import type { GameAction, GameState } from "./types";
@@ -15,6 +15,7 @@ const GameContext = createContext<GameContextValue | null>(null);
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialGameState);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     const restored = loadUnfinishedGame();
@@ -22,11 +23,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (restored) {
       dispatch({ type: "RESTORE_GAME", state: restored });
     }
+
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
     saveUnfinishedGame(state);
-  }, [state]);
+  }, [hydrated, state]);
 
   const value = useMemo(() => ({ state, dispatch }), [state]);
 

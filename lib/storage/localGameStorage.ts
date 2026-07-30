@@ -39,12 +39,16 @@ function migrateTimer(round: (ActiveRound & { discussion?: TimerState }) | null)
   };
 }
 
+function isContinuablePhase(phase: GamePhase): boolean {
+  return phase !== "home" && phase !== "game_result";
+}
+
 export function saveUnfinishedGame(state: GameState): void {
   if (typeof window === "undefined") {
     return;
   }
 
-  if (state.phase === "game_result") {
+  if (!isContinuablePhase(state.phase)) {
     window.localStorage.removeItem(STORAGE_KEY);
     return;
   }
@@ -69,9 +73,16 @@ export function loadUnfinishedGame(): GameState | null {
       currentRound: (ActiveRound & { discussion?: TimerState }) | null;
     };
 
+    const phase = migratePhase(parsed.phase);
+
+    if (!isContinuablePhase(phase)) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+
     return {
       id: parsed.id,
-      phase: migratePhase(parsed.phase),
+      phase,
       players: parsed.players,
       settings: parsed.settings,
       rounds: parsed.rounds.map((round) => ({
@@ -96,5 +107,5 @@ export function clearUnfinishedGame(): void {
 }
 
 export function hasUnfinishedGame(): boolean {
-  return typeof window !== "undefined" && window.localStorage.getItem(STORAGE_KEY) !== null;
+  return loadUnfinishedGame() !== null;
 }

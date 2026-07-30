@@ -5,13 +5,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextInput } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
 import { useGame } from "@/features/game/GameProvider";
 import { MAX_PLAYERS, MIN_PLAYERS, normalizeNames, playerNamesSchema } from "@/lib/validation/players";
 
 export function PlayerSetup() {
   const { dispatch } = useGame();
+  const { showError } = useToast();
   const [names, setNames] = useState(["", "", ""]);
-  const [error, setError] = useState<string | null>(null);
 
   function updateName(index: number, value: string) {
     setNames((current) => current.map((name, itemIndex) => (itemIndex === index ? value : name)));
@@ -37,11 +38,10 @@ export function PlayerSetup() {
     const result = playerNamesSchema.safeParse(normalized);
 
     if (!result.success) {
-      setError(result.error.issues[0]?.message ?? "Check the player list.");
+      showError(result.error.issues[0]?.message ?? "Check the player list.");
       return;
     }
 
-    setError(null);
     dispatch({ type: "SET_PLAYERS", names: result.data });
   }
 
@@ -92,8 +92,6 @@ export function PlayerSetup() {
           </div>
         ))}
       </div>
-
-      {error ? <p className="rounded-2xl border border-red-800/60 bg-red-950/50 p-3 text-sm font-bold text-red-300">{error}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Button

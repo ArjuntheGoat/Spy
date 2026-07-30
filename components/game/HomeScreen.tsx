@@ -50,7 +50,10 @@ export function HomeScreen() {
               className="min-h-14"
               onClick={() => {
                 const restored = loadUnfinishedGame();
-                if (restored) dispatch({ type: "RESTORE_GAME", state: restored });
+                if (!restored) {
+                  return;
+                }
+                dispatch({ type: "RESTORE_GAME", state: restored });
               }}
             >
               <RotateCcw aria-hidden className="mr-2 inline size-5" />

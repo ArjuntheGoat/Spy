@@ -12,8 +12,8 @@ export function FieldShell({ label, hint, error, children }: FieldShellProps) {
   return (
     <label className="grid content-start gap-2 text-sm font-semibold text-red-50">
       <span className="tracking-wide">{label}</span>
-      {hint ? <span className="-mt-1 text-xs font-normal leading-5 text-[var(--muted)]">{hint}</span> : null}
       {children}
+      {hint ? <span className="text-xs font-normal leading-5 text-[var(--muted)]">{hint}</span> : null}
       {error ? <span className="text-xs font-bold text-red-400">{error}</span> : null}
     </label>
   );

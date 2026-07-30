@@ -58,7 +58,7 @@ export function RoundTimerBar() {
               )}
               {round.timer.running ? "Pause" : "Resume"}
             </Button>
-            <Button className="min-h-14 text-lg" onClick={() => dispatch({ type: "END_DISCUSSION" })}>
+            <Button className="min-h-10 text-base" onClick={() => dispatch({ type: "END_DISCUSSION" })}>
               Start Voting
             </Button>
           </div>

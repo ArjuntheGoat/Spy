@@ -14,4 +14,15 @@ describe("selectSecret", () => {
       expect(pool.has(secret.value)).toBe(true);
     }
   });
+
+  it("picks from every word when category is all", () => {
+    const pool = new Set(getAllEntries("words"));
+    expect(pool.size).toBeGreaterThan(10);
+
+    for (let index = 0; index < 40; index += 1) {
+      const secret = selectSecret({ ...defaultSettings, secretType: "words", categoryId: "all" });
+      expect(secret.categoryId).toBe("all");
+      expect(pool.has(secret.value)).toBe(true);
+    }
+  });
 });
